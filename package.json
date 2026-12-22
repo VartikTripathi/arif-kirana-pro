@@ -1,0 +1,19 @@
+{
+  "name": "arif-kirana-pro",
+  "version": "3.0.0",
+  "description": "Arif Kirana Pro v3 - Voice-first AI shop manager, Three.js 3D digital twin, billing, Khata & Postgres",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/smoke.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "express": "^4.21.2",
+    "pg": "^8.13.3"
+  }
+}

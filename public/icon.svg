@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Arif Kirana Pro icon">
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="#075c45" />
+  <rect x="36" y="36" width="440" height="440" rx="80" fill="none" stroke="#ffdf8b" stroke-width="8" opacity="0.4" />
+  <g fill="none" stroke="#ffdf8b" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M120 208 H392 L362 356 Q356 382 330 382 H182 Q156 382 150 356 Z" />
+    <path d="M104 208 H408" />
+    <path d="M180 208 L216 126" />
+    <path d="M332 208 L296 126" />
+  </g>
+  <text x="256" y="324" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="90" fill="#ffdf8b">AKS</text>
+</svg>

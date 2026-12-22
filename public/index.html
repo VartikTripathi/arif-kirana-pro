@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#075c45" />
+  <title>Arif Kirana Pro — AI Voice Book</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --primary: #075c45;
+      --primary-dark: #054433;
+      --bg: #f1f6f3;
+      --card: #ffffff;
+      --gold: #ffdf8b;
+      --gold-dark: #d9a726;
+      --red: #b42318;
+      --red-bg: #fef3f2;
+      --green: #067647;
+      --green-bg: #ecfdf3;
+      --amber: #b54708;
+      --amber-bg: #fffaeb;
+      --text: #10241d;
+      --muted: #4b6359;
+      --border: #c5d6cc;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 15px; line-height: 1.45;
+    }
+    body { padding-bottom: 84px; }
+    button, input, select { font: inherit; color: inherit; }
+    button, .btn, input, select { min-height: 48px; }
+
+    .app-header {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--primary); color: #fff;
+      padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.16);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: rgba(255,223,139,0.16); border: 2px solid var(--gold);
+      display: grid; place-items: center; color: var(--gold); flex-shrink: 0;
+    }
+    .brand-title { font-weight: 800; font-size: 1.02rem; }
+    .brand-sub { font-size: 0.75rem; color: var(--gold); font-weight: 600; }
+
+    .container {
+      max-width: 820px; margin: 0 auto;
+      padding: 12px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
+      box-shadow: 0 2px 10px rgba(7,92,69,0.06);
+    }
+    .card h2, .card h3 { margin: 0 0 10px; color: var(--primary); font-size: 1.04rem; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .grow { flex: 1 1 160px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; min-width: 48px; padding: 8px 14px;
+      border-radius: 12px; border: 2px solid transparent;
+      font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-gold { background: var(--gold); color: #10241d; border-color: var(--gold-dark); }
+    .btn-outline { background: #fff; color: var(--primary); border-color: var(--primary); }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,223,139,0.4); }
+
+    .input, select {
+      width: 100%; min-height: 48px; padding: 10px 12px;
+      border: 2px solid var(--border); border-radius: 10px; background: #fff;
+    }
+    .input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    .banner {
+      border-radius: 12px; padding: 10px 12px; border: 2px solid;
+      font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .banner-red { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+    .banner-amber { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+    .banner-green { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+
+    .voice-panel {
+      background: linear-gradient(135deg, #ffffff 0%, #e9f4ee 100%);
+      border: 2px solid var(--primary);
+    }
+    .btn-mic { background: var(--primary); color: var(--gold); min-width: 104px; }
+    .btn-mic.listening { background: var(--red); color: #fff; }
+    .reply-box {
+      margin-top: 10px; padding: 12px; border-radius: 12px;
+      background: #fff; border-left: 5px solid var(--primary); font-weight: 600;
+    }
+
+    .confirm-bar {
+      background: #fff9e6; border: 3px solid var(--gold-dark);
+      border-radius: var(--radius); padding: 14px;
+    }
+    .confirm-diff {
+      background: #fff; border: 1px solid #e6d29a; border-radius: 10px;
+      padding: 10px; margin: 8px 0; white-space: pre-line;
+    }
+
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 800;
+    }
+    .badge-folder { background: #e8f0ec; color: var(--primary); }
+    .badge-profit { background: var(--green-bg); color: var(--green); }
+    .badge-loss { background: var(--red-bg); color: var(--red); }
+    .badge-low { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber); }
+
+    .list-col { display: flex; flex-direction: column; gap: 8px; }
+    .product-row {
+      width: 100%; text-align: left; background: #fff;
+      border: 2px solid var(--border); border-radius: 12px;
+      padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+    }
+    .product-row.is-loss { border-color: var(--red); background: #fffafa; }
+
+    .canvas-wrap {
+      position: relative; width: 100%; height: 420px;
+      border-radius: 14px; overflow: hidden; border: 2px solid var(--primary);
+      background: #dbece3;
+    }
+    .canvas-wrap canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px;
+    }
+    .stat-card {
+      background: #f6faf7; border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+    .stat-val { font-size: 1.25rem; font-weight: 900; color: var(--primary); }
+    .stat-lbl { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      background: #fff; border-top: 2px solid var(--border);
+      display: grid; grid-template-columns: repeat(6, 1fr);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+    .nav-btn {
+      min-height: 56px; border: 0; background: transparent;
+      font-size: 0.74rem; font-weight: 800; color: var(--muted); cursor: pointer;
+    }
+    .nav-btn.active {
+      color: var(--primary); background: #eaf4ee;
+      box-shadow: inset 0 3px 0 var(--primary);
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(16,36,29,0.62); display: none;
+      align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+      background: #fff; border-radius: 16px; padding: 16px;
+    }
+    .lock-screen {
+      position: fixed; inset: 0; z-index: 100;
+      background: linear-gradient(160deg, var(--primary) 0%, #033528 100%);
+      color: #fff; display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .lock-card {
+      width: 100%; max-width: 380px; background: #fff; color: var(--text);
+      border-radius: 18px; padding: 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+    }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; min-width: 540px; font-size: 0.9rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #eaf3ee; font-weight: 800; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Owner PIN Lock Screen -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="lock-card">
+      <h2 style="margin:0 0 6px; color:var(--primary);">Arif Kirana Pro v3</h2>
+      <p style="margin:0 0 14px; color:var(--muted); font-size:0.92rem;">Owner PIN daalein (Demo PIN: <strong>1234</strong>)</p>
+      <form id="loginForm">
+        <input id="pinInput" type="password" inputmode="numeric" class="input" placeholder="4-digit PIN (1234)" required style="margin-bottom:10px; text-align:center; font-size:1.2rem; letter-spacing:4px;" />
+        <div id="pinError" class="banner banner-red hidden" style="margin-bottom:10px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Dukaan Kholo</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="9" cy="20" r="1.5"></circle><circle cx="17" cy="20" r="1.5"></circle>
+          <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 8H6.2"></path>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Arif Kirana Pro</div>
+        <div id="headerSub" class="brand-sub">Connecting...</div>
+      </div>
+    </div>
+    <div class="row" style="gap:6px;">
+      <button id="btnOpenSettings" type="button" class="btn btn-ghost">Settings</button>
+      <button id="btnLockApp" type="button" class="btn btn-gold">Lock</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="alertsArea" class="list-col"></section>
+
+    <!-- Human-like Hindi AI Voice Panel -->
+    <section id="aiPanel" class="card voice-panel">
+      <div class="row">
+        <button id="btnBolo" type="button" class="btn btn-mic">Bolo</button>
+        <input id="txtAiInput" type="text" class="input grow" placeholder="Hindi/Hinglish mein bolein: 'Takatak ka rate batao' ya 'Ramesh ko 2 Coke ka bill banao'..." />
+        <button id="btnBhejo" type="button" class="btn btn-primary">Bhejo</button>
+      </div>
+      <div class="row" style="justify-content:space-between; margin-top:8px;">
+        <button id="btnSpeakLast" type="button" class="btn btn-outline">Jawab suno</button>
+        <label class="row" style="gap:6px; font-weight:700; cursor:pointer;">
+          <input id="chkSpeak" type="checkbox" checked style="width:20px; height:20px;" />
+          Bolkar jawab dein
+        </label>
+        <span id="aiEngineBadge" class="badge badge-folder">AI Ready</span>
+      </div>
+      <div id="aiReplyBox" class="reply-box" aria-live="polite">
+        Namaste Arif Bhai! Rate, stock, Kaccha Bill, Khata ya 3D shop ke baare mein kuch bhi puchhein.
+      </div>
+    </section>
+
+    <!-- Global Proposal Confirmation Bar -->
+    <section id="confirmBar" class="confirm-bar hidden">
+      <strong id="confirmTitle">Change confirm karein:</strong>
+      <div id="confirmDiff" class="confirm-diff"></div>
+      <div class="row">
+        <button id="btnConfirmYes" type="button" class="btn btn-success grow">Haan, save karo</button>
+        <button id="btnConfirmNo" type="button" class="btn btn-danger grow">Nahi, cancel</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: DUKAAN -->
+    <section id="tabDukaan" class="tab-panel">
+      <div class="card">
+        <div class="row">
+          <input id="searchDukaan" type="search" class="input grow" placeholder="Product khojein (takatak, coke, amul)..." />
+          <select id="filterCat" style="max-width:170px;"></select>
+          <button id="btnAddForm" type="button" class="btn btn-gold">Naya product</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Rate Book (<span id="prodCount">0</span>)</h3>
+        <div id="productList" class="list-col"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: THREE.JS 3D SHOP DIGITAL TWIN -->
+    <section id="tab3D" class="tab-panel hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <h2 style="margin:0;">3D Dukaan (Arif Kirana Digital Twin)</h2>
+          <span class="badge badge-folder">Three.js WebGL</span>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <button type="button" class="btn btn-primary vantage-btn" data-v="front">Front View</button>
+          <button type="button" class="btn btn-outline vantage-btn" data-v="left_counter">Left Counter</button>
+          <button type="button" class="btn btn-outline vantage-btn" data-v="ladi">Ladi Wall</button>
+          <button type="button" class="btn btn-outline vantage-btn" data-v="right_fridge">Right Fridge</button>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="glShop" aria-label="Arif Kirana 3D digital twin"></canvas>
+        </div>
+        <p style="margin:8px 0 0; font-size:0.86rem; color:var(--muted); font-weight:600;">
+          Drag karke ghumayein, pinch/scroll se zoom karein, aur kisi bhi item par tap karke Rate Card kholein. Green = Profit, Red = Nuksaan, Amber = Low Stock.
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB 3: QUICK BILLING (KACCHA BILL) -->
+    <section id="tabBilling" class="tab-panel hidden">
+      <div class="card">
+        <h2>Naya Kaccha Bill</h2>
+        <div class="row" style="margin-bottom:8px;">
+          <select id="billProdSel" class="grow"></select>
+          <input id="billQty" type="number" step="any" min="0.1" value="1" class="input" style="max-width:90px;" />
+          <button id="btnAddBillItem" type="button" class="btn btn-primary">Add</button>
+        </div>
+        <div id="billCartList" class="list-col" style="margin-bottom:10px;"></div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="billCustName" type="text" class="input grow" placeholder="Customer naam (e.g. Ramesh)" value="Cash Customer" />
+          <select id="billPayMode" style="max-width:140px;">
+            <option value="cash">Cash</option>
+            <option value="upi">UPI</option>
+            <option value="udhaar">Udhaar (Khata)</option>
+          </select>
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <strong id="billTotalTxt" style="font-size:1.15rem; color:var(--primary);">Total: ₹0</strong>
+          <button id="btnCreateBill" type="button" class="btn btn-gold">Bill preview &amp; save</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Recent Bills</h3>
+        <div id="recentBillsList" class="list-col"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: KHATA (UDHAAR) -->
+    <section id="tabKhata" class="tab-panel hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2 style="margin:0;">Khata / Udhaar Register</h2>
+          <strong id="khataTotalBadge" class="badge badge-loss">Kul Baaki: ₹0</strong>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <input id="khName" type="text" class="input grow" placeholder="Customer naam..." />
+          <input id="khAmount" type="number" min="1" class="input" style="max-width:110px;" placeholder="Rs." />
+          <select id="khType" style="max-width:120px;">
+            <option value="udhaar">Udhaar (+)</option>
+            <option value="jama">Jama (-)</option>
+          </select>
+          <button id="btnAddKhata" type="button" class="btn btn-primary">Preview</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Customers</h3>
+        <div id="khataCustomersList" class="list-col"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: DATABASE -->
+    <section id="tabDatabase" class="tab-panel hidden">
+      <div class="card">
+        <h2>Postgres / Cloud Database</h2>
+        <div id="dbSummaryGrid" class="summary-grid"></div>
+        <div class="row" style="margin-top:12px;">
+          <button id="btnBackup" type="button" class="btn btn-primary">Backup JSON</button>
+          <label class="btn btn-outline" style="cursor:pointer;">
+            Restore JSON
+            <input id="fileRestore" type="file" accept=".json,application/json" style="display:none;" />
+          </label>
+          <button id="btnCsv" type="button" class="btn btn-gold">CSV Export</button>
+          <button id="btnUndo" type="button" class="btn btn-amber">Undo Last</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Products Table</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Folder</th><th>Zone</th><th>Stock</th><th>IN</th><th>OUT</th><th>Margin</th><th>Action</th></tr></thead>
+            <tbody id="dbTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Trash (<span id="trashCount">0</span>)</h3>
+        <div id="trashList" class="list-col"></div>
+      </div>
+      <div class="card">
+        <h3>Event Log</h3>
+        <div id="eventsList" class="list-col"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: MAP -->
+    <section id="tabMap" class="tab-panel hidden">
+      <div class="card">
+        <h2>Arif Kirana Store — Live Map</h2>
+        <p id="mapAddressDisplay" style="margin:0 0 10px; font-weight:700;"></p>
+        <div style="border-radius:12px; overflow:hidden; border:2px solid var(--primary); margin-bottom:10px;">
+          <iframe id="mapFrame" title="Arif Kirana Store Map" width="100%" height="300" style="border:0; display:block;" loading="lazy"></iframe>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <a id="btnOpenGmaps" href="https://maps.app.goo.gl/tmrYbC34AxrSyuw8A" target="_blank" rel="noopener" class="btn btn-primary grow">Google Maps mein kholein</a>
+          <button id="btnUseGps" type="button" class="btn btn-gold grow">Meri current GPS location set karo</button>
+        </div>
+        <h3>Pin Coordinates Update Karein</h3>
+        <div class="row">
+          <input id="inpMapAddress" type="text" class="input grow" placeholder="Shop address / landmark..." />
+          <input id="inpMapLat" type="number" step="0.000001" class="input" style="max-width:140px;" placeholder="Latitude" />
+          <input id="inpMapLng" type="number" step="0.000001" class="input" style="max-width:140px;" placeholder="Longitude" />
+          <button id="btnSaveMap" type="button" class="btn btn-outline">Save Location</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 6-Tab Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button type="button" class="nav-btn active" data-tab="tabDukaan">Dukaan</button>
+    <button type="button" class="nav-btn" data-tab="tab3D">3D Shop</button>
+    <button type="button" class="nav-btn" data-tab="tabBilling">Bill</button>
+    <button type="button" class="nav-btn" data-tab="tabKhata">Khata</button>
+    <button type="button" class="nav-btn" data-tab="tabDatabase">Database</button>
+    <button type="button" class="nav-btn" data-tab="tabMap">Map</button>
+  </nav>
+
+  <!-- Product Rate Card Modal -->
+  <div id="rateModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <h2 id="rcTitle" style="margin:0; color:var(--primary);">Rate Card</h2>
+        <button id="btnCloseRc" type="button" class="btn btn-outline">Band karo</button>
+      </div>
+      <div id="rcBody"></div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Product Modal -->
+  <div id="prodModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <h2 id="pmTitle" style="margin:0; color:var(--primary);">Product Form</h2>
+        <button id="btnClosePm" type="button" class="btn btn-outline">Band karo</button>
+      </div>
+      <form id="prodForm" novalidate>
+        <input id="pmId" type="hidden" />
+        <div style="margin-bottom:8px;"><label>Naam *</label><input id="pmName" class="input" required /></div>
+        <div style="margin-bottom:8px;"><label>Aliases</label><input id="pmAliases" class="input" /></div>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="grow"><label>Folder</label><select id="pmCat"></select></div>
+          <div class="grow"><label>3D Shop Zone</label>
+            <select id="pmZone">
+              <option value="ladi">Hanging Ladi (Left)</option>
+              <option value="counter_jar">Counter Jar/Box (Left)</option>
+              <option value="fridge">Coca-Cola Fridge (Right)</option>
+              <option value="crate">Amul Crate (Right)</option>
+              <option value="shelf">Shelf</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="grow"><label>Unit</label>
+            <select id="pmUnit">
+              <option value="packet">packet</option><option value="piece">piece</option><option value="jar">jar</option>
+              <option value="bottle">bottle</option><option value="box">box</option><option value="kg">kg</option>
+              <option value="g">g</option><option value="litre">litre</option><option value="ml">ml</option>
+            </select>
+          </div>
+          <div class="grow"><label>Units / Peti</label><input id="pmPack" type="number" step="any" class="input" value="1" /></div>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <div class="grow"><label>Peti IN (Rs.)</label><input id="pmBuy" type="number" step="0.01" class="input" /></div>
+          <div class="grow"><label>Unit OUT (Rs.)</label><input id="pmSell" type="number" step="0.01" class="input" /></div>
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <div class="grow"><label>Stock</label><input id="pmStock" type="number" step="any" class="input" value="0" /></div>
+          <div class="grow"><label>Low Limit</label><input id="pmLow" type="number" step="any" class="input" value="5" /></div>
+        </div>
+        <div id="pmErr" class="banner banner-red hidden" style="margin-bottom:8px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Save Product</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <h2 style="margin:0; color:var(--primary);">Settings &amp; Security</h2>
+        <button id="btnCloseSet" type="button" class="btn btn-outline">Band karo</button>
+      </div>
+      <div id="aiSetupBanner" class="banner banner-amber" style="margin-bottom:10px;"></div>
+      <div style="margin-bottom:10px;">
+        <label style="font-weight:700;">Mic Language</label>
+        <select id="selLang"><option value="hi-IN">Hindi (hi-IN)</option><option value="en-IN">English India (en-IN)</option></select>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <input id="inpNewPin" type="password" inputmode="numeric" class="input grow" placeholder="Naya 4-8 digit PIN" />
+        <button id="btnChangePin" type="button" class="btn btn-primary">PIN Badlo</button>
+      </div>
+      <div class="row">
+        <button id="btnInstallPwa" type="button" class="btn btn-gold hidden">Install App</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { ArifShop3D } from "./shop3d.js";
+
+    const TOKEN_KEY = "arif-pro-token";
+    let token = localStorage.getItem(TOKEN_KEY) || "";
+    let state = null;
+    let shop3d = null;
+    let pendingProposal = null;
+    let billCart = [];
+    let lastInteractionId = null;
+    let lastProductId = null;
+    let lastReply = "Namaste Arif Bhai! Rate, stock, Kaccha Bill, Khata ya 3D shop ke baare mein puchhein.";
+    let speechLang = "hi-IN";
+    let deferredPrompt = null;
+
+    const rs = (paise) => {
+      const v = Number((paise / 100).toFixed(2));
+      return Number.isInteger(v) ? `₹${v}` : `₹${v.toFixed(2)}`;
+    };
+
+    async function api(url, opts = {}) {
+      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(url, { ...opts, headers });
+      if (res.status === 401) {
+        token = "";
+        localStorage.removeItem(TOKEN_KEY);
+        document.getElementById("lockScreen").classList.remove("hidden");
+        throw new Error("PIN unlock zaroori hai.");
+      }
+      if (res.status === 204) return null;
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Server error");
+      return data;
+    }
+
+    async function speakText(text) {
+      if (!document.getElementById("chkSpeak").checked) return;
+      try {
+        const res = await fetch("/api/ai/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ text })
+        });
+        if (res.status === 200) {
+          const { data, mimeType } = await res.json();
+          const audio = new Audio(`data:${mimeType};base64,${data}`);
+          await audio.play();
+          return;
+        }
+      } catch { /* fallback to browser TTS */ }
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "hi-IN";
+        u.rate = 0.94;
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function setReply(text) {
+      lastReply = text;
+      document.getElementById("aiReplyBox").textContent = text;
+      speakText(text);
+    }
+
+    function switchTab(id) {
+      document.querySelectorAll(".tab-panel").forEach((el) => el.classList.toggle("hidden", el.id !== id));
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === id));
+      const showAi = ["tabDukaan", "tab3D", "tabBilling", "tabKhata"].includes(id);
+      document.getElementById("aiPanel").classList.toggle("hidden", !showAi);
+      if (id === "tab3D") {
+        if (!shop3d) {
+          shop3d = new ArifShop3D(document.getElementById("glShop"), (prod) => openRateCard(prod.id));
+        }
+        shop3d.updateProducts(state.products);
+        shop3d.resize();
+      }
+      if (id === "tabBilling") renderBilling();
+      if (id === "tabKhata") renderKhata();
+      if (id === "tabDatabase") renderDatabase();
+      if (id === "tabMap") renderMap();
+    }
+
+    function renderAlerts() {
+      const box = document.getElementById("alertsArea");
+      box.innerHTML = "";
+      const loss = state.products.filter((p) => (p.sellPaise - p.buyPackPaise / p.packQty) < 0);
+      const low = state.products.filter((p) => p.stock <= p.lowStockLevel);
+      if (loss.length) {
+        const d = document.createElement("div");
+        d.className = "banner banner-red";
+        d.textContent = `Nuksaan alert: ${loss.map((p) => p.name).join(", ")}`;
+        box.appendChild(d);
+      }
+      if (low.length) {
+        const d = document.createElement("div");
+        d.className = "banner banner-amber";
+        d.textContent = `Low stock (${low.length}): ${low.slice(0, 5).map((p) => `${p.name} (${p.stock})`).join(", ")}`;
+        box.appendChild(d);
+      }
+    }
+
+    function renderConfirmBar() {
+      const bar = document.getElementById("confirmBar");
+      if (!pendingProposal) { bar.classList.add("hidden"); return; }
+      document.getElementById("confirmTitle").textContent = pendingProposal.title;
+      document.getElementById("confirmDiff").textContent = pendingProposal.diffText;
+      bar.classList.remove("hidden");
+    }
+
+    function renderDukaan() {
+      const sel = document.getElementById("filterCat");
+      const prev = sel.value || "ALL";
+      sel.innerHTML = `<option value="ALL">Sab folders</option>` +
+        state.categories.map((c) => `<option value="${c.name}">${c.name}</option>`).join("");
+      sel.value = prev;
+
+      const q = document.getElementById("searchDukaan").value.trim().toLowerCase();
+      const items = state.products.filter((p) => {
+        if (sel.value !== "ALL" && p.category !== sel.value) return false;
+        if (!q) return true;
+        return p.name.toLowerCase().includes(q) || (p.aliases || "").toLowerCase().includes(q);
+      });
+      document.getElementById("prodCount").textContent = String(items.length);
+
+      const list = document.getElementById("productList");
+      list.innerHTML = "";
+      for (const p of items) {
+        const unitIn = p.buyPackPaise / p.packQty;
+        const margin = p.sellPaise - unitIn;
+        const isLoss = margin < 0;
+        const isLow = p.stock <= p.lowStockLevel;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `product-row ${isLoss ? "is-loss" : ""}`;
+        btn.innerHTML = `
+          <div class="row" style="justify-content:space-between;">
+            <strong>${p.name}</strong>
+            <span class="row" style="gap:4px;">
+              <span class="badge badge-folder">${p.category}</span>
+              <span class="badge ${isLoss ? "badge-loss" : "badge-profit"}">${isLoss ? "Nuksaan" : "Margin"} ${rs(margin)}</span>
+              ${isLow ? '<span class="badge badge-low">Low</span>' : ''}
+            </span>
+          </div>
+          <div class="row" style="font-size:0.9rem; color:var(--muted); font-weight:600; gap:12px;">
+            <span>IN: ${rs(unitIn)}</span>
+            <span>OUT: ${rs(p.sellPaise)}</span>
+            <span>Stock: ${p.stock} ${p.unit}</span>
+          </div>
+        `;
+        btn.onclick = () => openRateCard(p.id);
+        list.appendChild(btn);
+      }
+    }
+
+    function openRateCard(id) {
+      const p = state.products.find((x) => x.id === id);
+      if (!p) return;
+      lastProductId = p.id;
+      const unitIn = p.buyPackPaise / p.packQty;
+      const margin = p.sellPaise - unitIn;
+      document.getElementById("rcTitle").textContent = p.name;
+      const body = document.getElementById("rcBody");
+      body.innerHTML = `
+        <div class="stat-card" style="margin-bottom:10px;">
+          <div><strong>Folder:</strong> ${p.category} | <strong>Zone:</strong> ${p.zone || "shelf"}</div>
+          <div><strong>IN Calculation:</strong> ${(p.buyPackPaise / 100)} / ${p.packQty} = <strong>${rs(unitIn)}</strong> per ${p.unit}</div>
+          <div><strong>OUT:</strong> ${rs(p.sellPaise)} | <strong>${margin < 0 ? "Nuksaan" : "Margin"}:</strong> ${rs(margin)}</div>
+          <div><strong>Stock:</strong> ${p.stock} ${p.unit}</div>
+        </div>
+        <div class="row">
+          <button id="rcEdit" type="button" class="btn btn-primary grow">Edit</button>
+          <button id="rcBill" type="button" class="btn btn-gold grow">+ Bill mein daalein</button>
+          <button id="rcTrash" type="button" class="btn btn-danger grow">Trash</button>
+        </div>
+      `;
+      document.getElementById("rcEdit").onclick = () => {
+        document.getElementById("rateModal").classList.remove("open");
+        openProductForm(p);
+      };
+      document.getElementById("rcBill").onclick = () => {
+        const existing = billCart.find((i) => i.productId === p.id);
+        if (existing) existing.quantity += 1;
+        else billCart.push({ productId: p.id, name: p.name, sellPaise: p.sellPaise, quantity: 1 });
+        document.getElementById("rateModal").classList.remove("open");
+        switchTab("tabBilling");
+      };
+      document.getElementById("rcTrash").onclick = async () => {
+        document.getElementById("rateModal").classList.remove("open");
+        state = await api(`/api/products/${p.id}/trash`, { method: "POST" });
+        renderAll();
+        setReply(`${p.name} trash mein chala gaya.`);
+      };
+      document.getElementById("rateModal").classList.add("open");
+    }
+
+    function openProductForm(p = null) {
+      document.getElementById("pmCat").innerHTML = state.categories.map((c) => `<option value="${c.name}">${c.name}</option>`).join("");
+      document.getElementById("pmErr").classList.add("hidden");
+      document.getElementById("pmId").value = p ? p.id : "";
+      document.getElementById("pmName").value = p ? p.name : "";
+      document.getElementById("pmAliases").value = p ? p.aliases : "";
+      document.getElementById("pmCat").value = p ? p.category : state.categories[0].name;
+      document.getElementById("pmZone").value = p ? (p.zone || "shelf") : "shelf";
+      document.getElementById("pmUnit").value = p ? p.unit : "packet";
+      document.getElementById("pmPack").value = p ? p.packQty : 1;
+      document.getElementById("pmBuy").value = p ? (p.buyPackPaise / 100) : "";
+      document.getElementById("pmSell").value = p ? (p.sellPaise / 100) : "";
+      document.getElementById("pmStock").value = p ? p.stock : 0;
+      document.getElementById("pmLow").value = p ? p.lowStockLevel : 5;
+      document.getElementById("prodModal").classList.add("open");
+    }
+
+    function renderBilling() {
+      const sel = document.getElementById("billProdSel");
+      sel.innerHTML = state.products.map((p) => `<option value="${p.id}">${p.name} (${rs(p.sellPaise)})</option>`).join("");
+      const cartEl = document.getElementById("billCartList");
+      cartEl.innerHTML = "";
+      let total = 0;
+      billCart.forEach((it, idx) => {
+        const line = Math.round(it.sellPaise * it.quantity);
+        total += line;
+        const row = document.createElement("div");
+        row.className = "stat-card row";
+        row.style.justifyContent = "space-between";
+        row.innerHTML = `<span><strong>${it.name}</strong> x ${it.quantity} = ${rs(line)}</span><button type="button" class="btn btn-danger">X</button>`;
+        row.querySelector("button").onclick = () => { billCart.splice(idx, 1); renderBilling(); };
+        cartEl.appendChild(row);
+      });
+      document.getElementById("billTotalTxt").textContent = `Total: ${rs(total)}`;
+
+      const recent = document.getElementById("recentBillsList");
+      recent.innerHTML = state.bills.length ? state.bills.slice(0, 15).map((b) => `
+        <div class="stat-card">
+          <div class="row" style="justify-content:space-between;">
+            <strong>${b.billNo} • ${b.customerName}</strong>
+            <span class="badge badge-profit">${rs(b.totalPaise)} (${b.paymentMode})</span>
+          </div>
+          <div style="font-size:0.84rem; color:var(--muted);">${b.items.map((i) => `${i.name} x${i.qty}`).join(", ")}</div>
+        </div>
+      `).join("") : "<div>Abhi koi bill nahi bana.</div>";
+    }
+
+    function renderKhata() {
+      const totalUdhaar = state.khataCustomers.reduce((s, c) => s + Math.max(0, c.balancePaise), 0);
+      document.getElementById("khataTotalBadge").textContent = `Kul Baaki: ${rs(totalUdhaar)}`;
+      const el = document.getElementById("khataCustomersList");
+      el.innerHTML = state.khataCustomers.length ? "" : "<div>Abhi koi Udhaar customer nahi hai.</div>";
+      for (const c of state.khataCustomers) {
+        const div = document.createElement("div");
+        div.className = "stat-card row";
+        div.style.justifyContent = "space-between";
+        const msg = encodeURIComponent(`Namaste ${c.name} ji, Arif Kirana Store par aapka ${rs(c.balancePaise)} baaki hai.`);
+        div.innerHTML = `
+          <div><strong>${c.name}</strong><div class="badge ${c.balancePaise > 0 ? "badge-loss" : "badge-profit"}">Baaki: ${rs(c.balancePaise)}</div></div>
+          <a href="https://wa.me/?text=${msg}" target="_blank" rel="noopener" class="btn btn-outline">WhatsApp Yaad Dilao</a>
+        `;
+        el.appendChild(div);
+      }
+    }
+
+    function renderDatabase() {
+      document.getElementById("dbSummaryGrid").innerHTML = `
+        <div class="stat-card"><div class="stat-val">${state.dbMode.toUpperCase()}</div><div class="stat-lbl">Database</div></div>
+        <div class="stat-card"><div class="stat-val">${state.products.length}</div><div class="stat-lbl">Products</div></div>
+        <div class="stat-card"><div class="stat-val">${state.bills.length}</div><div class="stat-lbl">Bills</div></div>
+        <div class="stat-card"><div class="stat-val">${state.khataCustomers.length}</div><div class="stat-lbl">Khata</div></div>
+      `;
+      document.getElementById("dbTableBody").innerHTML = state.products.map((p) => {
+        const uIn = p.buyPackPaise / p.packQty;
+        const m = p.sellPaise - uIn;
+        return `<tr>
+          <td><strong>${p.name}</strong></td><td>${p.category}</td><td>${p.zone || "shelf"}</td>
+          <td>${p.stock} ${p.unit}</td><td>${rs(uIn)}</td><td>${rs(p.sellPaise)}</td>
+          <td style="color:${m < 0 ? "var(--red)" : "var(--green)"}; font-weight:800;">${rs(m)}</td>
+          <td><button type="button" class="btn btn-outline" onclick="window.__openRc('${p.id}')">Open</button></td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("trashCount").textContent = String(state.trash.length);
+      const tList = document.getElementById("trashList");
+      tList.innerHTML = state.trash.length ? "" : "<div>Trash khaali hai.</div>";
+      state.trash.forEach((t) => {
+        const d = document.createElement("div");
+        d.className = "stat-card row";
+        d.style.justifyContent = "space-between";
+        d.innerHTML = `<span><strong>${t.name}</strong></span><button type="button" class="btn btn-success">Restore</button>`;
+        d.querySelector("button").onclick = async () => {
+          state = await api(`/api/trash/${t.id}/restore`, { method: "POST" });
+          renderAll();
+        };
+        tList.appendChild(d);
+      });
+
+      document.getElementById("eventsList").innerHTML = state.events.slice(0, 30).map((e) => `
+        <div class="stat-card"><strong>${e.message}</strong><div style="font-size:0.78rem; color:var(--muted);">${e.at}</div></div>
+      `).join("");
+    }
+
+    function renderMap() {
+      const cfg = state.shopConfig;
+      const lat = Number(cfg.mapLat || 26.8467);
+      const lng = Number(cfg.mapLng || 80.9462);
+      document.getElementById("mapAddressDisplay").textContent = `${cfg.shopName} — ${cfg.mapAddress} (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+      document.getElementById("btnOpenGmaps").href = cfg.mapUrl || `https://www.google.com/maps?q=${lat},${lng}`;
+      const d = 0.005;
+      document.getElementById("mapFrame").src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - d}%2C${lat - d}%2C${lng + d}%2C${lat + d}&layer=mapnik&marker=${lat}%2C${lng}`;
+      document.getElementById("inpMapAddress").value = cfg.mapAddress || "";
+      document.getElementById("inpMapLat").value = lat;
+      document.getElementById("inpMapLng").value = lng;
+    }
+
+    function renderAll() {
+      if (!state) return;
+      document.getElementById("headerSub").textContent = `${state.shopConfig.shopName} • ${state.dbMode === "postgres" ? "Postgres Cloud" : "Local Store"}`;
+      renderAlerts();
+      renderConfirmBar();
+      renderDukaan();
+      if (shop3d) shop3d.updateProducts(state.products);
+    }
+
+    async function sendAiCommand(text) {
+      if (!text.trim()) return;
+      const norm = text.trim().toLowerCase();
+      if (pendingProposal && /^(haan|ha|yes|save|confirm|ok)$/.test(norm)) {
+        document.getElementById("btnConfirmYes").click();
+        return;
+      }
+      if (pendingProposal && /^(nahi|no|cancel)$/.test(norm)) {
+        document.getElementById("btnConfirmNo").click();
+        return;
+      }
+      try {
+        const res = await api("/api/ai/chat", {
+          method: "POST",
+          body: JSON.stringify({ message: text, context: { previousInteractionId: lastInteractionId, lastProductId } })
+        });
+        if (res.interactionId) lastInteractionId = res.interactionId;
+        if (res.lastProductId) lastProductId = res.lastProductId;
+        document.getElementById("aiEngineBadge").textContent = res.engine || "AI";
+        if (res.pendingProposal) {
+          pendingProposal = res.pendingProposal;
+          renderConfirmBar();
+        }
+        if (res.uiAction?.tab) {
+          const mapTab = { dukaan: "tabDukaan", shop3d: "tab3D", billing: "tabBilling", khata: "tabKhata", database: "tabDatabase", map: "tabMap" };
+          if (mapTab[res.uiAction.tab]) switchTab(mapTab[res.uiAction.tab]);
+          if (res.uiAction.vantage && shop3d) shop3d.flyTo(res.uiAction.vantage);
+        }
+        setReply(res.reply);
+      } catch (err) {
+        setReply(err.message);
+      }
+    }
+
+    // Bind events
+    window.__openRc = openRateCard;
+    document.querySelectorAll(".nav-btn").forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
+    document.querySelectorAll(".vantage-btn").forEach((b) => b.onclick = () => shop3d?.flyTo(b.dataset.v));
+
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      document.getElementById("pinError").classList.add("hidden");
+      try {
+        const data = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ pin: document.getElementById("pinInput").value }) });
+        token = data.token;
+        localStorage.setItem(TOKEN_KEY, token);
+        document.getElementById("lockScreen").classList.add("hidden");
+        await bootAuthenticated();
+      } catch (err) {
+        document.getElementById("pinError").textContent = err.message;
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    };
+
+    document.getElementById("btnLockApp").onclick = () => {
+      token = "";
+      localStorage.removeItem(TOKEN_KEY);
+      document.getElementById("pinInput").value = "";
+      document.getElementById("lockScreen").classList.remove("hidden");
+    };
+
+    document.getElementById("btnBhejo").onclick = () => {
+      const inp = document.getElementById("txtAiInput");
+      const val = inp.value;
+      inp.value = "";
+      sendAiCommand(val);
+    };
+    document.getElementById("txtAiInput").onkeydown = (e) => {
+      if (e.key === "Enter") { e.preventDefault(); document.getElementById("btnBhejo").click(); }
+    };
+    document.getElementById("btnSpeakLast").onclick = () => speakText(lastReply);
+
+    // SpeechRecognition
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      const rec = new SR();
+      rec.continuous = false;
+      rec.onresult = (ev) => {
+        const t = ev.results?.[0]?.[0]?.transcript || "";
+        document.getElementById("txtAiInput").value = t;
+        sendAiCommand(t);
+      };
+      rec.onend = () => document.getElementById("btnBolo").classList.remove("listening");
+      document.getElementById("btnBolo").onclick = () => {
+        rec.lang = speechLang;
+        document.getElementById("btnBolo").classList.add("listening");
+        rec.start();
+      };
+    } else {
+      document.getElementById("btnBolo").onclick = () => setReply("Mic is browser par supported nahi hai. Text box mein likhein.");
+    }
+
+    document.getElementById("btnConfirmYes").onclick = async () => {
+      if (!pendingProposal) return;
+      try {
+        const res = await api("/api/proposals/commit", { method: "POST", body: JSON.stringify(pendingProposal) });
+        state = res.state;
+        if (pendingProposal.type === "create_bill") billCart = [];
+        pendingProposal = null;
+        renderConfirmBar();
+        renderAll();
+        if (!document.getElementById("tabBilling").classList.contains("hidden")) renderBilling();
+        if (!document.getElementById("tabKhata").classList.contains("hidden")) renderKhata();
+        setReply(res.message || "Save ho gaya!");
+      } catch (err) {
+        setReply(err.message);
+      }
+    };
+    document.getElementById("btnConfirmNo").onclick = () => {
+      pendingProposal = null;
+      renderConfirmBar();
+      setReply("Theek hai, cancel kar diya.");
+    };
+
+    document.getElementById("searchDukaan").oninput = renderDukaan;
+    document.getElementById("filterCat").onchange = renderDukaan;
+    document.getElementById("btnAddForm").onclick = () => openProductForm(null);
+    document.getElementById("btnCloseRc").onclick = () => document.getElementById("rateModal").classList.remove("open");
+    document.getElementById("btnClosePm").onclick = () => document.getElementById("prodModal").classList.remove("open");
+
+    document.getElementById("prodForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById("pmErr");
+      errEl.classList.add("hidden");
+      try {
+        const payload = {
+          id: document.getElementById("pmId").value || undefined,
+          name: document.getElementById("pmName").value.trim(),
+          aliases: document.getElementById("pmAliases").value.trim(),
+          category: document.getElementById("pmCat").value,
+          zone: document.getElementById("pmZone").value,
+          unit: document.getElementById("pmUnit").value,
+          packQty: parseFloat(document.getElementById("pmPack").value),
+          buyPackPaise: Math.round(parseFloat(document.getElementById("pmBuy").value) * 100),
+          sellPaise: Math.round(parseFloat(document.getElementById("pmSell").value) * 100),
+          stock: parseFloat(document.getElementById("pmStock").value),
+          lowStockLevel: parseFloat(document.getElementById("pmLow").value)
+        };
+        const res = await api("/api/products", { method: "POST", body: JSON.stringify(payload) });
+        state = res.state;
+        document.getElementById("prodModal").classList.remove("open");
+        renderAll();
+        setReply(`${payload.name} database mein save ho gaya.`);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      }
+    };
+
+    document.getElementById("btnAddBillItem").onclick = () => {
+      const pid = document.getElementById("billProdSel").value;
+      const qty = parseFloat(document.getElementById("billQty").value || "1");
+      const p = state.products.find((x) => x.id === pid);
+      if (!p || !(qty > 0)) return;
+      const ex = billCart.find((i) => i.productId === p.id);
+      if (ex) ex.quantity += qty;
+      else billCart.push({ productId: p.id, name: p.name, sellPaise: p.sellPaise, quantity: qty });
+      renderBilling();
+    };
+
+    document.getElementById("btnCreateBill").onclick = () => {
+      if (!billCart.length) { setReply("Bill mein kam se kam 1 item add karein."); return; }
+      const totalPaise = billCart.reduce((s, i) => s + Math.round(i.sellPaise * i.quantity), 0);
+      const cust = document.getElementById("billCustName").value.trim() || "Cash Customer";
+      const mode = document.getElementById("billPayMode").value;
+      pendingProposal = {
+        type: "create_bill",
+        customerName: cust,
+        paymentMode: mode,
+        items: billCart.map((i) => ({ productId: i.productId, name: i.name, qty: i.quantity, sellPaise: i.sellPaise, linePaise: Math.round(i.sellPaise * i.quantity) })),
+        totalPaise,
+        title: `Kaccha Bill save karein (${cust})?`,
+        diffText: billCart.map((i) => `${i.name} x ${i.quantity} = ${rs(i.sellPaise * i.quantity)}`).join("\n") + `\nTotal: ${rs(totalPaise)} (${mode})`
+      };
+      renderConfirmBar();
+    };
+
+    document.getElementById("btnAddKhata").onclick = () => {
+      const name = document.getElementById("khName").value.trim();
+      const amt = parseFloat(document.getElementById("khAmount").value || "0");
+      const type = document.getElementById("khType").value;
+      if (!name || !(amt > 0)) { setReply("Customer ka naam aur sahi amount likhein."); return; }
+      pendingProposal = {
+        type: "khata_entry",
+        customerName: name,
+        entryType: type,
+        amountPaise: Math.round(amt * 100),
+        note: "Manual entry",
+        title: `Khata entry save karein (${name})?`,
+        diffText: `${name}: ${type === "udhaar" ? "Udhaar (+)" : "Jama (-)"} ₹${amt}`
+      };
+      renderConfirmBar();
+    };
+
+    document.getElementById("btnBackup").onclick = async () => {
+      const res = await fetch("/api/backup", { headers: { Authorization: `Bearer ${token}` } });
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = "arif-kirana-pro-backup.json"; a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    document.getElementById("fileRestore").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const json = JSON.parse(await f.text());
+        state = await api("/api/restore", { method: "POST", body: JSON.stringify(json) });
+        renderAll(); renderDatabase();
+        setReply("Backup restore ho gaya.");
+      } catch (err) { setReply(err.message); }
+    };
+
+    document.getElementById("btnCsv").onclick = () => {
+      const rows = [["Name", "Folder", "Zone", "Unit", "PackQty", "InRs", "OutRs", "Stock"]];
+      state.products.forEach((p) => rows.push([p.name, p.category, p.zone, p.unit, p.packQty, (p.buyPackPaise / 100 / p.packQty).toFixed(2), (p.sellPaise / 100).toFixed(2), p.stock]));
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      const a = document.createElement("a"); a.href = url; a.download = "arif-kirana-pro.csv"; a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    document.getElementById("btnUndo").onclick = async () => {
+      try {
+        const res = await api("/api/undo", { method: "POST" });
+        state = res.state;
+        renderAll(); renderDatabase();
+        setReply(res.message);
+      } catch (err) { setReply(err.message); }
+    };
+
+    document.getElementById("btnSaveMap").onclick = async () => {
+      state = await api("/api/shop-config", {
+        method: "POST",
+        body: JSON.stringify({
+          mapAddress: document.getElementById("inpMapAddress").value,
+          mapLat: parseFloat(document.getElementById("inpMapLat").value),
+          mapLng: parseFloat(document.getElementById("inpMapLng").value)
+        })
+      });
+      renderMap();
+      setReply("Shop map location save ho gaya.");
+    };
+
+    document.getElementById("btnUseGps").onclick = () => {
+      if (!navigator.geolocation) { setReply("GPS supported nahi hai."); return; }
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        state = await api("/api/shop-config", {
+          method: "POST",
+          body: JSON.stringify({ mapLat: pos.coords.latitude, mapLng: pos.coords.longitude })
+        });
+        renderMap();
+        setReply("Current GPS pin save ho gaya!");
+      }, () => setReply("GPS permission nahi mili."));
+    };
+
+    document.getElementById("btnOpenSettings").onclick = () => document.getElementById("settingsModal").classList.add("open");
+    document.getElementById("btnCloseSet").onclick = () => document.getElementById("settingsModal").classList.remove("open");
+    document.getElementById("selLang").onchange = (e) => { speechLang = e.target.value; };
+    document.getElementById("btnChangePin").onclick = async () => {
+      try {
+        await api("/api/auth/change-pin", { method: "POST", body: JSON.stringify({ newPin: document.getElementById("inpNewPin").value }) });
+        document.getElementById("inpNewPin").value = "";
+        alert("Naya PIN save ho gaya!");
+      } catch (err) { alert(err.message); }
+    };
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById("btnInstallPwa").classList.remove("hidden");
+    });
+    document.getElementById("btnInstallPwa").onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById("btnInstallPwa").classList.add("hidden");
+    };
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+
+    async function bootAuthenticated() {
+      const authStatus = await api("/api/auth/status");
+      document.getElementById("aiEngineBadge").textContent = authStatus.aiConfigured ? "Gemini 4 AI" : "Smart Local AI";
+      const sb = document.getElementById("aiSetupBanner");
+      if (authStatus.aiConfigured) {
+        sb.className = "banner banner-green";
+        sb.textContent = "Gemini 4 Hydrogen AI + Natural Hindi TTS Active!";
+      } else {
+        sb.className = "banner banner-amber";
+        sb.textContent = "Local Smart Fallback active. Full Gemini AI ke liye Railway Variables mein GEMINI_API_KEY set karein.";
+      }
+      state = await api("/api/state");
+      renderAll();
+    }
+
+    // Boot check
+    (async () => {
+      try {
+        const st = await api("/api/auth/status");
+        if (st.authenticated) {
+          document.getElementById("lockScreen").classList.add("hidden");
+          await bootAuthenticated();
+        }
+      } catch { /* stay on PIN lock screen */ }
+    })();
+  </script>
+</body>
+</html>
