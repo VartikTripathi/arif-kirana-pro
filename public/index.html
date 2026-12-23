@@ -513,6 +513,7 @@
     let lastInteractionId = null;
     let lastProductId = null;
     let lastReply = "Namaste Arif Bhai! Rate, stock, Kaccha Bill, Khata ya 3D shop ke baare mein puchhein.";
+    let aiConfigured = false;
     let speechLang = "hi-IN";
     let deferredPrompt = null;
 
@@ -539,19 +540,21 @@
 
     async function speakText(text) {
       if (!document.getElementById("chkSpeak").checked) return;
-      try {
-        const res = await fetch("/api/ai/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ text })
-        });
-        if (res.status === 200) {
-          const { data, mimeType } = await res.json();
-          const audio = new Audio(`data:${mimeType};base64,${data}`);
-          await audio.play();
-          return;
-        }
-      } catch { /* fallback to browser TTS */ }
+      if (aiConfigured) {
+        try {
+          const res = await fetch("/api/ai/tts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ text })
+          });
+          if (res.status === 200) {
+            const { data, mimeType } = await res.json();
+            const audio = new Audio(`data:${mimeType};base64,${data}`);
+            await audio.play();
+            return;
+          }
+        } catch { /* fallback to browser TTS */ }
+      }
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
@@ -1108,7 +1111,8 @@
 
     async function bootAuthenticated() {
       const authStatus = await api("/api/auth/status");
-      document.getElementById("aiEngineBadge").textContent = authStatus.aiConfigured ? "Gemini 4 AI" : "Smart Local AI";
+      aiConfigured = Boolean(authStatus.aiConfigured);
+      document.getElementById("aiEngineBadge").textContent = aiConfigured ? "Gemini 4 AI" : "Smart Local AI";
       const sb = document.getElementById("aiSetupBanner");
       if (authStatus.aiConfigured) {
         sb.className = "banner banner-green";

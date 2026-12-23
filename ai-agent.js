@@ -308,10 +308,13 @@ export function runLocalFallbackAgent(message, state, context = {}) {
   if (/\b(bill|kaccha bill)\b/.test(norm) && /\d/.test(norm)) {
     const nums = norm.match(/\d+(\.\d+)?/g) || ["1"];
     const qty = parseFloat(nums[0]);
-    const words = norm.replace(/\b(bill|banao|ka|ke|ko|aur|ek|kaccha)\b/g, " ").replace(/\d+/g, " ").trim();
+    const koMatch = norm.match(/^([a-z\s]+?)\s+ko\s+/);
+    const custName = koMatch ? koMatch[1].trim().replace(/\b\w/g, (c) => c.toUpperCase()) : "Cash Customer";
+    const afterKo = koMatch ? norm.slice(koMatch[0].length) : norm;
+    const words = afterKo.replace(/\b(bill|banao|ka|ke|ko|aur|ek|kaccha)\b/g, " ").replace(/\d+/g, " ").trim();
     const m = fuzzySearchProducts(words, state.products);
     if (m.length) {
-      const { pendingProposal } = executeTool("propose_create_bill", { customer_name: "Cash Customer", payment_mode: "cash", items: [{ product_name: m[0].name, quantity: qty }] }, state);
+      const { pendingProposal } = executeTool("propose_create_bill", { customer_name: custName, payment_mode: "cash", items: [{ product_name: m[0].name, quantity: qty }] }, state);
       return { reply: `Bill preview taiyaar hai: ${pendingProposal.diffText}. Save karein?`, uiAction: { tab: "billing" }, pendingProposal, engine: "local-fallback", lastProductId: m[0].id };
     }
   }
@@ -375,58 +378,65 @@ export async function runAiAgent(message, state, context = {}) {
     return runLocalFallbackAgent(message, state, context);
   }
 
-  try {
-    const client = new GoogleGenAI({ apiKey });
-    let pendingProposal = null;
-    let uiAction = null;
+  const client = new GoogleGenAI({ apiKey });
+  const modelsToTry = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"];
+  let lastErr = null;
 
-    let interaction = await client.interactions.create({
-      model: "gemini-4-hydrogen",
-      system_instruction: SYSTEM_INSTRUCTION,
-      previous_interaction_id: context.previousInteractionId || undefined,
-      input: message,
-      tools: TOOLS
-    });
+  for (const modelName of modelsToTry) {
+    try {
+      let pendingProposal = null;
+      let uiAction = null;
 
-    // Tool-calling loop (max 4 steps)
-    for (let turn = 0; turn < 4; turn++) {
-      const calls = (interaction.steps || []).filter((s) => s.type === "function_call");
-      if (!calls.length) break;
-
-      const results = calls.map((fc) => {
-        const exec = executeTool(fc.name, fc.arguments || {}, state);
-        if (exec.pendingProposal) pendingProposal = exec.pendingProposal;
-        if (exec.uiAction) uiAction = exec.uiAction;
-        return {
-          type: "function_result",
-          name: fc.name,
-          call_id: fc.id,
-          result: [{ type: "text", text: JSON.stringify(exec.result) }]
-        };
-      });
-
-      interaction = await client.interactions.create({
-        model: "gemini-4-hydrogen",
+      let interaction = await client.interactions.create({
+        model: modelName,
         system_instruction: SYSTEM_INSTRUCTION,
-        previous_interaction_id: interaction.id,
-        input: results,
+        previous_interaction_id: context.previousInteractionId || undefined,
+        input: message,
         tools: TOOLS
       });
-    }
 
-    return {
-      reply: interaction.output_text || "Ji Arif Bhai, samajh gaya.",
-      interactionId: interaction.id,
-      pendingProposal,
-      uiAction,
-      engine: "gemini-4-hydrogen",
-      lastProductId: pendingProposal?.productId || context.lastProductId || null
-    };
-  } catch (err) {
-    const fb = runLocalFallbackAgent(message, state, context);
-    fb.aiNote = `Gemini API fallback: ${err.message}`;
-    return fb;
+      // Tool-calling loop (max 4 steps)
+      for (let turn = 0; turn < 4; turn++) {
+        const calls = (interaction.steps || []).filter((s) => s.type === "function_call");
+        if (!calls.length) break;
+
+        const results = calls.map((fc) => {
+          const exec = executeTool(fc.name, fc.arguments || {}, state);
+          if (exec.pendingProposal) pendingProposal = exec.pendingProposal;
+          if (exec.uiAction) uiAction = exec.uiAction;
+          return {
+            type: "function_result",
+            name: fc.name,
+            call_id: fc.id,
+            result: [{ type: "text", text: JSON.stringify(exec.result) }]
+          };
+        });
+
+        interaction = await client.interactions.create({
+          model: modelName,
+          system_instruction: SYSTEM_INSTRUCTION,
+          previous_interaction_id: interaction.id,
+          input: results,
+          tools: TOOLS
+        });
+      }
+
+      return {
+        reply: interaction.output_text || "Ji Arif Bhai, samajh gaya.",
+        interactionId: interaction.id,
+        pendingProposal,
+        uiAction,
+        engine: modelName,
+        lastProductId: pendingProposal?.productId || context.lastProductId || null
+      };
+    } catch (err) {
+      lastErr = err;
+    }
   }
+
+  const fb = runLocalFallbackAgent(message, state, context);
+  if (lastErr) fb.aiNote = `Gemini API fallback: ${lastErr.message}`;
+  return fb;
 }
 
 export async function generateGeminiSpeech(text) {
